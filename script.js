@@ -60,13 +60,13 @@ form.addEventListener("submit", async (event) => {
       result = await response.json();
     } catch (_) {}
 
-    if (response.ok && result.status === "received") {
+   if (response.ok && (result.status === "received" || !result.status)) {
       showStatus("ok", result.message || "Thank you. Your request has been received.");
       form.reset();
     } else if (response.status === 400 && Array.isArray(result.errors)) {
       showStatus("err", "Please check your details: " + result.errors.join(", ") + ".");
     } else {
-      showStatus("err", "Something went wrong on our side. Please try again in a moment.");
+      showStatus("err", result.message || "Something went wrong on our side. Please try again in a moment.");
     }
   } catch (error) {
     const timedOut = error.name === "AbortError";
