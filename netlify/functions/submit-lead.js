@@ -1,5 +1,4 @@
 exports.handler = async (event) => {
-  // শুধু POST অ্যালাউ করব
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
@@ -10,17 +9,25 @@ exports.handler = async (event) => {
   const secret = process.env.AUTOMATION_SECRET;
   const webhookUrl = process.env.N8N_WEBHOOK_URL;
 
+  // কোন ভ্যারিয়েবল মিসিং সেটা দেখাবে
   if (!secret || !webhookUrl) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ status: "error", message: "Server configuration error" }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: "error",
+        message: "Server configuration error",
+        missing: {
+          AUTOMATION_SECRET: !secret,
+          N8N_WEBHOOK_URL: !webhookUrl,
+        },
+      }),
     };
   }
 
   try {
     const body = JSON.parse(event.body || "{}");
 
-    // Honeypot চেক (বট হলে সফল দেখিয়ে দিব)
     if (body.website) {
       return {
         statusCode: 200,
@@ -32,7 +39,6 @@ exports.handler = async (event) => {
       };
     }
 
-    // n8n-এ ফরওয়ার্ড
     const response = await fetch(webhookUrl, {
       method: "POST",
       headers: {
@@ -48,7 +54,7 @@ exports.handler = async (event) => {
       statusCode: response.status,
       headers: {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*", // প্রয়োজন হলে নির্দিষ্ট ডোমেইন দিন
+        "Access-Control-Allow-Origin": "*",
       },
       body: JSON.stringify(data),
     };
@@ -58,7 +64,7 @@ exports.handler = async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         status: "error",
-        message: "Something went wrong. Please try again later.",
+        message: "Function error: " + error.message,
       }),
     };
   }
