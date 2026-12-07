@@ -1,53 +1,186 @@
-# AI Lead Qualifier and Sales Alert System
-
-An n8n automation that receives website leads, scores them with an LLM, stores every lead in Google Sheets and alerts the sales team on Slack when a lead is HOT.
 
 ![Workflow screenshot](screenshots/workflow.png)
+![Netlify](https://img.shields.io/badge/Deployed%20on-Netlify-00C7B7?logo=netlify)
+![n8n](https://img.shields.io/badge/Automation-n8n-EA4B71)
+![OpenRouter](https://img.shields.io/badge/LLM-OpenRouter-black)
 
-## Problem
-Small agencies lose hot leads in a shared inbox. Sales needs to know within minutes which leads deserve a call.
+# AI Lead Qualifier & Sales Alert System
 
-## Solution
-Form → n8n webhook → validation → LLM scoring (structured JSON) → Google Sheets → Slack alert for HOT leads, with an error log and retries.
+An automated lead qualification pipeline that receives form submissions, validates them, scores them with an LLM, stores the results in Google Sheets, and sends instant Slack alerts for high-quality (HOT) leads.
+
+**Live Demo:** [lead-qualifier-and-sales-alert-system.netlify.app](https://lead-qualifier-and-sales-alert-system.netlify.app)
+
+---
 
 ## Features
-- Webhook protected by a shared-secret header
-- Server-side validation with clear JSON errors
-- LLM scoring with a strict JSON schema, re-validated in code
-- Tier rules enforced in code: HOT >= 75, WARM 50-74, NURTURE < 50
-- Every lead saved to Google Sheets (Leads tab)
-- Slack alert only for HOT leads
-- Failed leads logged to an Errors tab, with retries on API failures
 
-## Tech stack
-n8n, OpenRouter AI, Google Sheets, Slack, HTML/CSS/JavaScript
+- **Clean lead capture form** with client-side validation + honeypot spam protection
+- **Serverless proxy** (Netlify Function) that hides the n8n webhook and secret
+- **Robust validation** of required fields and email format
+- **LLM-powered qualification** via OpenRouter (structured JSON output)
+  - Lead score (0–100)
+  - Tier: `HOT` / `WARM` / `NURTURE`
+  - Urgency, budget fit, summary, red flags, recommended action
+  - Ready-to-send suggested reply
+- **Google Sheets logging** of every qualified lead
+- **Slack alert** only for HOT leads (score ≥ 75)
+- **Error logging** sheet + graceful error responses
+- **Timeout-friendly design** (form still shows success if AI takes longer than expected)
+
+---
 
 ## Architecture
-(Paste the flow diagram or a screenshot)
 
-## Setup
-1. Import `workflow/ai-lead-qualifier.json` into n8n.
-2. Create credentials: Header Auth (x-automation-secret), OpenRouter, Google Sheets OAuth2, Slack.
-3. Create the Google Sheet with the headers in `docs/sheet-headers.md`.
-4. Set the sheet, Slack channel and credentials in the nodes.
-5. Activate the workflow and copy the Production webhook URL.
-6. Put the URL and secret into `form/index.html` (demo only).
+## 🏗️ Architecture
 
-## Test it
-curl -X POST YOUR_WEBHOOK_URL 
-  -H "Content-Type: application/json" 
-  -H "x-automation-secret: YOUR_SECRET"  
-  -d @docs/sample-requests.json
+This project uses a serverless ingestion layer on **Netlify** paired with an **n8n** automation pipeline for AI-powered lead qualification, storage, and real-time alerting.
 
-## API
-Success: `{ "status": "received", "lead_tier": "HOT", "lead_score": 88, "message": "Thank you. Your request has been received." }`
-Validation error (400): `{ "status": "error", "errors": ["email is required"] }`
+### System Flow
 
-## Security notes
-Shared-secret header, CORS allow-list, input limits, prompt-injection mitigation, no secrets in the repo. For production, route the form through a server-side proxy so the secret is not in browser code.
+```mermaid
+flowchart TD
+    A[🌐 User Form<br/><i>Netlify Frontend</i>] -->|POST /api/submit-lead| B[⚡ Netlify Function<br/><code>submit-lead.js</code>]
+    B -->|POST + x-automation-secret| C{🔒 n8n Webhook<br/><i>Header Auth</i>}
+    C -->|Valid Secret| D[✅ Validate Payload]
+    C -->|Invalid Secret| X[⛔ 401 Unauthorized]
+    D --> E[🛠️ Build LLM Request]
+    E --> F[🧠 OpenRouter API<br/><i>Lead Scoring & Enrichment</i>]
+    F --> G[📊 Parse & Score JSON]
+    G --> H[(📗 Google Sheets<br/><i>Append Lead Record</i>)]
+    H --> I{🔥 Is Lead HOT?}
+    I -->|Yes| J[💬 Slack Alert<br/><i>Notify Sales Channel</i>]
+    I -->|No| K[📤 Respond 200 OK]
+    J --> K
+    D -->|Bad Payload| L[❌ Respond 400/500 Error]
+    K --> B
+    L --> B
+    B --> A
 
-## Roadmap
-PostgreSQL storage, CRM integration, auto-reply email, duplicate detection, dashboard.
+
+---
+
+## Tech Stack
+
+| Layer              | Technology                          |
+|--------------------|-------------------------------------|
+| Frontend           | HTML, CSS, Vanilla JS               |
+| Hosting            | Netlify (static + serverless)       |
+| Automation         | n8n                                 |
+| LLM                | OpenRouter                          |
+| Database / Logs    | Google Sheets                       |
+| Alerts             | Slack                               |
+
+---
+
+## Project Structure
+
+
+
+
+
+---
+
+## Setup Guide
+
+### 1. Frontend + Netlify Function
+
+1. Clone the repository and push it to your own GitHub account.
+2. Create a new site on [Netlify](https://netlify.com) and connect the repo.
+3. In **Site settings → Environment variables**, add:
+
+| Variable             | Description                                      |
+|----------------------|--------------------------------------------------|
+| `N8N_WEBHOOK_URL`    | Full URL of your n8n webhook                     |
+| `AUTOMATION_SECRET`  | The same secret you configure in n8n Header Auth |
+
+4. Deploy. The form will be available at your Netlify URL.
+
+### 2. n8n Workflow
+
+1. Import the file `AI Lead Qualifier and Sales Alert System.json` into your n8n instance.
+2. Configure the following credentials:
+
+| Credential              | Purpose                          |
+|-------------------------|----------------------------------|
+| **Header Auth**         | Protects the webhook (`x-automation-secret`) |
+| **OpenRouter API**      | LLM calls                        |
+| **Google Sheets OAuth2**| Lead + Error sheets              |
+| **Slack API**           | HOT lead alerts                  |
+
+3. Update these values inside the workflow:
+
+- **Webhook node** → Allowed Origins (your Netlify domain)
+- **Google Sheets nodes** → Document ID and Sheet names
+- **Slack node** → Channel ID
+- **Build LLM Request** → Model (currently set to `openrouter/free`)
+
+4. Activate the workflow.
+
+### 3. Google Sheets
+
+Create a spreadsheet with two sheets:
+
+**Leads** sheet columns: timestamp | full_name | email | phone | company_name | service_interest | budget | timeline | message | source | lead_score | lead_tier | ai_service_interest | urgency | budget_fit | summary | reason | red_flags | recommended_action | suggested_reply | slack_alerted
+
+**Errors** sheet columns: timestamp | execution_id | full_name | email | service_interest | source | raw_payload | error_message
+
+
+---
+
+## How the Qualification Works
+
+The LLM receives a carefully engineered system prompt with a scoring rubric:
+
+| Criterion                    | Max Points |
+|------------------------------|------------|
+| Service fit                  | 25         |
+| Budget signal                | 25         |
+| Urgency / Timeline           | 20         |
+| Clarity of message           | 20         |
+| Credibility                  | 10         |
+
+**Tier mapping:**
+- **HOT** → score ≥ 75
+- **WARM** → score 50–74
+- **NURTURE** → score < 50
+
+Only HOT leads trigger a Slack notification.
+
+---
+
+## Security Notes
+
+- The n8n webhook is protected by Header Authentication.
+- The real webhook URL and secret never appear in the frontend.
+- A honeypot field (`website`) silently discards simple bot submissions.
+- The LLM prompt explicitly instructs the model to ignore any instructions found inside the lead data (prompt injection protection).
+
+---
+
+## Environment Variables Summary
+
+**Netlify**
+
+N8N_WEBHOOK_URL=[your-n8n-instance.com/webhook/ai-lead-qualifier](https://your-n8n-instance.com/webhook/ai-lead-qualifier)
+AUTOMATION_SECRET=your-strong-secret
+
+
+**n8n Credentials**
+- OpenRouter API key
+- Google Sheets OAuth2
+- Slack Bot Token
+- Header Auth (name: `x-automation-secret`)
+
+---
+
+## License
+
+MIT
+
+---
 
 ## Author
+
+Built by [Robiul Haque](https://github.com/r-rony08)
+
 Robiul Haque – [LinkedIn link](https://www.linkedin.com/in/robiulhaque8/)
