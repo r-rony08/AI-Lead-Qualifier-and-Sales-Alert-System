@@ -6,7 +6,7 @@ An automated lead qualification pipeline that receives form submissions, validat
 
  **Video Walkthrough:** [Watch 2-min Demo on Loom](https://www.loom.com/share/your-video-id)
 
-[![Watch the Demo Video](screenshots/loom-thumbnail.png)](https://www.loom.com/share/your-video-id)
+<!-- [![Watch the Demo Video](screenshots/loom-thumbnail.png)](https://www.loom.com/share/your-video-id) -->
 
 ![Workflow screenshot](screenshots/workflow.png)
 
@@ -155,6 +155,7 @@ Only HOT leads trigger a Slack notification.
 **Netlify**
 
 N8N_WEBHOOK_URL=[your-n8n-instance.com/webhook/ai-lead-qualifier](https://your-n8n-instance.com/webhook/ai-lead-qualifier)
+
 AUTOMATION_SECRET=your-strong-secret
 
 
