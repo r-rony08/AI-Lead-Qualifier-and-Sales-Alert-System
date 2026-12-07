@@ -4,6 +4,10 @@ An automated lead qualification pipeline that receives form submissions, validat
 
 **Live Demo:** [lead-qualifier-and-sales-alert-system.netlify.app](https://lead-qualifier-and-sales-alert-system.netlify.app)
 
+ **Video Walkthrough:** [Watch 2-min Demo on Loom](https://www.loom.com/share/your-video-id)
+
+[![Watch the Demo Video](screenshots/loom-thumbnail.png)](https://www.loom.com/share/your-video-id)
+
 ![Workflow screenshot](screenshots/workflow.png)
 
 ---
