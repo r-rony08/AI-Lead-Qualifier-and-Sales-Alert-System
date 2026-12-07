@@ -1,14 +1,10 @@
-
-![Workflow screenshot](screenshots/workflow.png)
-![Netlify](https://img.shields.io/badge/Deployed%20on-Netlify-00C7B7?logo=netlify)
-![n8n](https://img.shields.io/badge/Automation-n8n-EA4B71)
-![OpenRouter](https://img.shields.io/badge/LLM-OpenRouter-black)
-
 # AI Lead Qualifier & Sales Alert System
 
 An automated lead qualification pipeline that receives form submissions, validates them, scores them with an LLM, stores the results in Google Sheets, and sends instant Slack alerts for high-quality (HOT) leads.
 
 **Live Demo:** [lead-qualifier-and-sales-alert-system.netlify.app](https://lead-qualifier-and-sales-alert-system.netlify.app)
+
+![Workflow screenshot](screenshots/workflow.png)
 
 ---
 
@@ -29,8 +25,6 @@ An automated lead qualification pipeline that receives form submissions, validat
 
 ---
 
-## Architecture
-
 ## 🏗️ Architecture
 
 This project uses a serverless ingestion layer on **Netlify** paired with an **n8n** automation pipeline for AI-powered lead qualification, storage, and real-time alerting.
@@ -39,25 +33,28 @@ This project uses a serverless ingestion layer on **Netlify** paired with an **n
 
 ```mermaid
 flowchart TD
-    A[🌐 User Form<br/><i>Netlify Frontend</i>] -->|POST /api/submit-lead| B[⚡ Netlify Function<br/><code>submit-lead.js</code>]
+    A[🌐 User Form<br/><i>Netlify Frontend + Honeypot</i>] -->|POST /api/submit-lead| B[⚡ Netlify Function<br/><code>submit-lead.js</code>]
     B -->|POST + x-automation-secret| C{🔒 n8n Webhook<br/><i>Header Auth</i>}
     C -->|Valid Secret| D[✅ Validate Payload]
     C -->|Invalid Secret| X[⛔ 401 Unauthorized]
     D --> E[🛠️ Build LLM Request]
     E --> F[🧠 OpenRouter API<br/><i>Lead Scoring & Enrichment</i>]
     F --> G[📊 Parse & Score JSON]
-    G --> H[(📗 Google Sheets<br/><i>Append Lead Record</i>)]
-    H --> I{🔥 Is Lead HOT?}
+    G --> H[(📗 Google Sheets<br/><i>Leads Sheet</i>)]
+    H --> I{🔥 HOT Lead?<br/><i>Score >= 75</i>}
     I -->|Yes| J[💬 Slack Alert<br/><i>Notify Sales Channel</i>]
     I -->|No| K[📤 Respond 200 OK]
     J --> K
-    D -->|Bad Payload| L[❌ Respond 400/500 Error]
+    D -->|Validation / API Error| L[(📕 Google Sheets<br/><i>Errors Sheet</i>)]
+    L --> M[❌ Respond 400/500 Error]
     K --> B
-    L --> B
+    M --> B
     B --> A
 
+```
 
----
+
+--- 
 
 ## Tech Stack
 
@@ -69,14 +66,6 @@ flowchart TD
 | LLM                | OpenRouter                          |
 | Database / Logs    | Google Sheets                       |
 | Alerts             | Slack                               |
-
----
-
-## Project Structure
-
-
-
-
 
 ---
 
@@ -100,12 +89,12 @@ flowchart TD
 1. Import the file `AI Lead Qualifier and Sales Alert System.json` into your n8n instance.
 2. Configure the following credentials:
 
-| Credential              | Purpose                          |
-|-------------------------|----------------------------------|
+| Credential              | Purpose                                      |
+|-------------------------|----------------------------------------------|
 | **Header Auth**         | Protects the webhook (`x-automation-secret`) |
-| **OpenRouter API**      | LLM calls                        |
-| **Google Sheets OAuth2**| Lead + Error sheets              |
-| **Slack API**           | HOT lead alerts                  |
+| **OpenRouter API**      | LLM calls                                    |
+| **Google Sheets OAuth2**| Lead + Error sheets                          |
+| **Slack API**           | HOT lead alerts                              |
 
 3. Update these values inside the workflow:
 
@@ -183,4 +172,4 @@ MIT
 
 Built by [Robiul Haque](https://github.com/r-rony08)
 
-Robiul Haque – [LinkedIn link](https://www.linkedin.com/in/robiulhaque8/)
+[LinkedIn link](https://www.linkedin.com/in/robiulhaque8/)
